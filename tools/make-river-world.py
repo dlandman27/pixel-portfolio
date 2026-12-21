@@ -5,7 +5,7 @@ Usage:
       <beach-ocean/32px dir> <land-cliffs/32px dir> <moss-cliffs/32px dir> <Honey-Plaza dir> [bridge/32px dir]
 
 Writes:
-  resources/images/world/river-ground.png   flat ground layer, placed at world (0, ORIGIN_Y)
+  resources/images/world/river-ground.png   flat ground layer, placed at world (0, ORIGIN_Y), water cut out
   resources/images/world/*.png              sprites for tall objects (houses, trees, landmarks)
   resources/js/config/river-world.data.js   RIVER_WORLD: size, spawn, solids, objects,
                                             doors and villager routes
@@ -19,7 +19,7 @@ river's last row, so the junction can be redrawn and everything sits on the same
 """
 import json, math, os, shutil, sys
 from PIL import Image
-from river_water import save_water_mask
+from river_water import cut_water
 
 WA, POND, BEACH, CLIFFS = sys.argv[1:5]
 MOSS = sys.argv[5] if len(sys.argv) > 5 else None  # Willowfall-Moss cliffs, 32px dir
@@ -127,7 +127,7 @@ fill(0, 32, 2, OCEAN_ROW - 1, WATER)  # the sea wraps round the south-west corne
 STAIRS = [(30, 31), (50, 51), (14, 15)]  # column pairs cut through the beach bank
 for a, b in STAIRS:
     grid[CLIFF_ROW][a] = grid[CLIFF_ROW][b] = STAIR
-DOCK = (29, 32, BEACH_ROW, 38)       # cols 29-32, rows 32-38 (bridge-planks.png, 128 x 224)
+DOCK = (29, 32, BEACH_ROW + 2, 40)   # cols 29-32, rows 34-40 (bridge-planks.png, 128 x 224)
 
 def kind(r, c):
     c = max(0, min(COLS - 1, c))
@@ -384,8 +384,8 @@ for c, r in ((8, 32), (21, 32), (22, 32), (48, 32), (54, 33), (55, 33)):
 for c in (13, 49): prop("town/sign-bottom.png", c, 32)
 
 ground = out.crop((0, 0, 2000, ROWS * T))
+ground = cut_water(ground, tile(os.path.join(POND, "water.png")))  # the animated water shows through
 ground.save(os.path.join(OUT_IMG, "river-ground.png"), optimize=True)
-save_water_mask(ground, tile(os.path.join(POND, "water.png")), os.path.join(OUT_IMG, "river-water-mask.png"))
 
 # --- Tall objects (y-sorted at runtime) ------------------------------------
 objects, solids, doors = [], [], []
@@ -490,7 +490,7 @@ for shop, col, row in [("parasol", 10, 34), ("wood-cart", 18, 34)]:
     honey_obj("shops/" + shop, shop, col * T, gy(row - 2), [col*T + 8, gy(row), 48, 26])
 honey_obj("shops/popcorn-cart", "beach-cart", 20*T, gy(32), [20*T+6, gy(34), 52, 25])
 for c in (28, 33):
-    honey_obj("street/lamp", "lamp", c*T, gy(32), [c*T+10, gy(34)+18, 12, 12])
+    honey_obj("street/lamp", "lamp", c*T, gy(33), [c*T+10, gy(35)+18, 12, 12])
 big("barn", "landmarks/barn.png", 57, 25, 3)
 big("ruins", "landmarks/ruined-arch.png", 56, 2, 3, (0.1, 0.7, 0.8, 0.25))
 big("tent", "landmarks/tent.png", 16, 28, 2)

@@ -350,7 +350,7 @@
       var onStairs = false;
       var stairsVelocity = null;
       
-      if (this.sceneName === "mainMap" && this.player) {
+      if (this.sceneName === "mainMap" && this.player && !global.RIVER_MODE) {
         var pos = this.player.getPosition();
         var maxSpeed = this.player.maxSpeed || 4;
         
@@ -481,7 +481,7 @@
      * Replicates legacy door logic from script.js move() function.
      */
     updateDoors() {
-      if (this.sceneName !== "mainMap") return;
+      if (this.sceneName !== "mainMap" || global.RIVER_MODE) return;
       if (!this.player) return;
       
       var $dylan = $("#dylan");
@@ -556,7 +556,7 @@
      * Uses two vignette layers to darken both background and foreground elements.
      */
     updateBonfireVignette(pos) {
-      if (this.sceneName !== "mainMap") return;
+      if (this.sceneName !== "mainMap" || global.RIVER_MODE) return;
       
       var $vignetteBottom = $("#bonfire-vignette-bottom");
       var $vignetteMiddle = $("#bonfire-vignette-middle");

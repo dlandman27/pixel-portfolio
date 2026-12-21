@@ -1,0 +1,23 @@
+{
+  "tileSize": 32,
+  "columns": 4,
+  "rows": 4,
+  "tiles": [
+    "rim-nw",
+    "rim-n",
+    "rim-ne",
+    "grass",
+    "rim-w",
+    "rim-e",
+    "grass-b",
+    "rock",
+    "face-upper-left",
+    "face-upper",
+    "face-upper-right",
+    "stairs-upper",
+    "face-lower-left",
+    "face-lower",
+    "face-lower-right",
+    "stairs-lower"
+  ]
+}

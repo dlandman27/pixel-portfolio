@@ -29,6 +29,8 @@
     cave: [{ x: 944, y: 20, width: 112, height: 1150 }],
     tent1: [{ x: 10, y: -26, width: 396, height: 214 }],
   };
+  // The river world is open land below the top river; its colliders keep drops off the water
+  if (global.RIVER_MODE) DROP_ZONES.mainMap = [{ x: 0, y: 344, width: 2000, height: 1336 }];
 
   var PLAYER_SPRITE_WIDTH = 32;
   var PLAYER_SPRITE_HEIGHT = 64;

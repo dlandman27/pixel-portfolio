@@ -1,0 +1,132 @@
+{
+  "tileSize": 32,
+  "columns": 4,
+  "rows": 5,
+  "directions": {
+    "N": "up",
+    "E": "right",
+    "S": "down",
+    "W": "left"
+  },
+  "tiles": [
+    {
+      "row": 0,
+      "name": "straight-ew",
+      "file": "straight-ew.png",
+      "column": 0,
+      "connects": "EW"
+    },
+    {
+      "row": 0,
+      "name": "straight-ns",
+      "file": "straight-ns.png",
+      "column": 1,
+      "connects": "NS"
+    },
+    {
+      "row": 0,
+      "name": "corner-se",
+      "file": "corner-se.png",
+      "column": 2,
+      "connects": "SE"
+    },
+    {
+      "row": 0,
+      "name": "corner-sw",
+      "file": "corner-sw.png",
+      "column": 3,
+      "connects": "SW"
+    },
+    {
+      "row": 1,
+      "name": "corner-ne",
+      "file": "corner-ne.png",
+      "column": 0,
+      "connects": "NE"
+    },
+    {
+      "row": 1,
+      "name": "corner-nw",
+      "file": "corner-nw.png",
+      "column": 1,
+      "connects": "NW"
+    },
+    {
+      "row": 1,
+      "name": "end-e",
+      "file": "end-e.png",
+      "column": 2,
+      "connects": "E"
+    },
+    {
+      "row": 1,
+      "name": "end-w",
+      "file": "end-w.png",
+      "column": 3,
+      "connects": "W"
+    },
+    {
+      "row": 2,
+      "name": "end-s",
+      "file": "end-s.png",
+      "column": 0,
+      "connects": "S"
+    },
+    {
+      "row": 2,
+      "name": "end-n",
+      "file": "end-n.png",
+      "column": 1,
+      "connects": "N"
+    },
+    {
+      "row": 2,
+      "name": "post",
+      "file": "post.png",
+      "column": 2,
+      "connects": ""
+    },
+    {
+      "row": 2,
+      "name": "gate-ew",
+      "file": "gate-ew.png",
+      "column": 3,
+      "connects": "EW"
+    },
+    {
+      "row": 3,
+      "name": "cross-nesw",
+      "file": "cross-nesw.png",
+      "column": 0,
+      "connects": "NESW"
+    },
+    {
+      "row": 3,
+      "name": "tee-new",
+      "file": "tee-new.png",
+      "column": 1,
+      "connects": "NEW"
+    },
+    {
+      "row": 3,
+      "name": "tee-esw",
+      "file": "tee-esw.png",
+      "column": 2,
+      "connects": "ESW"
+    },
+    {
+      "row": 3,
+      "name": "tee-nes",
+      "file": "tee-nes.png",
+      "column": 3,
+      "connects": "NES"
+    },
+    {
+      "row": 4,
+      "name": "tee-nsw",
+      "file": "tee-nsw.png",
+      "column": 0,
+      "connects": "NSW"
+    }
+  ]
+}

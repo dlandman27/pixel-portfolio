@@ -1,51 +1,45 @@
-/* Keep the static painting as the fallback, including for reduced motion. */
-.rw-water { display: none; }
+/* The water sits under river-ground.png, which has its water cut out. It is always
+   shown; it only moves when the visitor hasn't asked for reduced motion. */
+.rw-water {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rw-tide, .rw-current {
+  position: absolute;
+  overflow: hidden;
+}
+/* A slow lateral drift along the west and south beaches. */
+.rw-tide {
+  inset: 0;
+}
+.rw-tide::before, .rw-current::before {
+  content: "";
+  position: absolute;
+  inset: -32px 0 0 -32px;
+  background: url("../images/tiles/pond-water.png") repeat;
+  image-rendering: pixelated;
+}
+/* The southbound channel spans columns 35–48. Blend into the tide
+   as the river opens into the sea at row 35. */
+.rw-current {
+  left: 1120px;
+  width: 448px;
+  top: 0;
+  height: 1248px; /* .rw-water starts at the top of the falls pool (world y 184) */
+  mask-image: linear-gradient(black 94%, transparent);
+}
+.rw-current::after, .rw-tide::after {
+  content: "";
+  position: absolute;
+  inset: -32px 0 0 -32px;
+  background: url("../images/tiles/pond-water.png") repeat;
+  opacity: .24;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .rw-water {
-    display: block;
-    position: absolute;
-    inset: 0;
-    mask-repeat: no-repeat;
-    mask-size: 100% 100%;
-    overflow: hidden;
-  }
-  .rw-tide, .rw-current {
-    position: absolute;
-    overflow: hidden;
-  }
-  /* A slow lateral drift along the west and south beaches. */
-  .rw-tide {
-    inset: 0;
-  }
-  .rw-tide::before, .rw-current::before {
-    content: "";
-    position: absolute;
-    inset: -32px 0 0 -32px;
-    background: url("../images/tiles/pond-water.png") repeat;
-  }
-  .rw-tide::before {
-    animation: rw-tide 8s steps(32, end) infinite;
-  }
-  /* The southbound channel spans columns 35–48. Blend into the tide
-     as the river opens into the sea at row 35. */
-  .rw-current {
-    left: 1120px;
-    width: 448px;
-    top: 0;
-    height: 1120px;
-    mask-image: linear-gradient(black 94%, transparent);
-  }
-  .rw-current::before {
-    animation: rw-flow 3.2s steps(32, end) infinite;
-  }
-  .rw-current::after, .rw-tide::after {
-    content: "";
-    position: absolute;
-    inset: -32px 0 0 -32px;
-    background: url("../images/tiles/pond-water.png") repeat;
-    opacity: .24;
-    animation: rw-glints 4.8s steps(32, end) infinite;
-  }
+  .rw-tide::before { animation: rw-tide 8s steps(32, end) infinite; }
+  .rw-current::before { animation: rw-flow 3.2s steps(32, end) infinite; }
+  .rw-current::after, .rw-tide::after { animation: rw-glints 4.8s steps(32, end) infinite; }
   .rw-tide::after { animation-duration: 9.6s; }
 }
 @keyframes rw-flow { to { transform: translateY(32px); } }

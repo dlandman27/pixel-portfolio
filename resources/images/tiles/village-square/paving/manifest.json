@@ -1,0 +1,23 @@
+{
+  "cellSize": 32,
+  "columns": 4,
+  "rows": 4,
+  "names": [
+    "border-nw",
+    "border-n",
+    "border-ne",
+    "cobble-a",
+    "border-w",
+    "cobble-b",
+    "border-e",
+    "cobble-worn",
+    "border-sw",
+    "border-s",
+    "border-se",
+    "cobble-moss",
+    "corner-alt-nw",
+    "corner-alt-ne",
+    "corner-alt-sw",
+    "corner-alt-se"
+  ]
+}

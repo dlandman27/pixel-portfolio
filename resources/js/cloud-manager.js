@@ -24,6 +24,8 @@ var CloudManager = (function () {
    * Checks if we're currently in the main map scene
    */
   function isInMainMap() {
+    // The river world has no clouds
+    if (window.RIVER_MODE) return false;
     // Try to get scene from GameWorld if available
     if (typeof window !== "undefined" && window.playerController && 
         window.playerController.gameWorld) {

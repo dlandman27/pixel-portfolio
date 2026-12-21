@@ -1,0 +1,31 @@
+{
+  "tileSize": 32,
+  "columns": 6,
+  "rows": 4,
+  "tiles": [
+    "terracotta-roof-top-left",
+    "terracotta-roof-peak",
+    "terracotta-roof-top-right",
+    "slate-roof-top-left",
+    "slate-roof-peak",
+    "slate-roof-top-right",
+    "terracotta-roof-eave-left",
+    "terracotta-roof-center",
+    "terracotta-roof-eave-right",
+    "slate-roof-eave-left",
+    "slate-roof-center",
+    "slate-roof-eave-right",
+    "cream-wall-left",
+    "cream-upper-window",
+    "cream-wall-right",
+    "blue-wall-left",
+    "blue-upper-window",
+    "blue-wall-right",
+    "cream-window-planter-left",
+    "cream-door",
+    "cream-window-planter-right",
+    "blue-window-planter-left",
+    "blue-door",
+    "blue-window-planter-right"
+  ]
+}

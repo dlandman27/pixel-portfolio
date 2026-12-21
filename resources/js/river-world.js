@@ -18,23 +18,211 @@
   var D = RIVER_WORLD;
   var IMG = "resources/images/world/";
   var Z_BEHIND = 40, Z_FRONT = 60;
+  // Golden cliff terraces (config/golden-cliffs.js) stay separate from the generated river terrain.
+  var terraces = (global.RIVER_TERRACES || []).map(global.GoldenCliffs.build);
+  var POOL = global.RIVER_POOL;
+  var PASS = global.RIVER_CAVE_PASS;
+  // Reusable 48px atlas tiles. Bounds describe the wood at foot level.
+  var FENCE_TILES = {
+    horizontal: { col: 0, row: 0, bounds: [[0, 27, 48, 7]] },
+    vertical: { col: 1, row: 0, bounds: [[20, 0, 9, 48]] },
+    northEast: { col: 2, row: 0, bounds: [[4, 0, 9, 48], [4, 41, 44, 7]] },
+    northWest: { col: 0, row: 1, bounds: [[35, 0, 9, 48], [0, 41, 44, 7]] },
+    post: { col: 1, row: 1, bounds: [[20, 27, 9, 7]] },
+    gate: { col: 2, row: 1, bounds: [[0, 27, 48, 7]] }
+  };
+  // Add runs here to reuse the tiles elsewhere. Gates are decorative/closed.
+  // Horizontal runs overlap their end posts by 8px for a continuous fence.
+  var FENCE_RUNS = [
+    { x: 736, y: 1152, tile: "horizontal", count: 3, dx: 40, dy: 0 }
+  ];
+  var fences = [];
+  FENCE_RUNS.forEach(function (run) {
+    for (var i = 0; i < run.count; i++) {
+      fences.push({ x: run.x + i * run.dx, y: run.y + i * run.dy, tile: FENCE_TILES[run.tile] });
+    }
+  });
+  // Cottages from the 32px kit (resources/images/tiles/cottage-kit/): 3 x 4 tiles,
+  // 96 x 128. roof: terracotta | slate, wall: cream | blue. Decorative for now.
+  // These four make the NW meadow neighborhood, staggered either side of the lane
+  // from the top stairs down to the meadow stairs. Door x is cottage x + 32..64.
+  var COTTAGES = [
+    { x: 0, y: 328, roof: "terracotta", wall: "cream" },
+    { x: 160, y: 312, roof: "slate", wall: "blue" },
+    { x: 416, y: 296, roof: "terracotta", wall: "blue" },
+    { x: 608, y: 280, roof: "slate", wall: "cream" }
+  ];
+  // Picket-fenced yards (resources/images/tiles/picket-fences/), on the 32px grid:
+  // columns c0..c1 (x = 32c), a front fence at world y `front` with a one-tile gate
+  // gap at each `gates` column, and side fences in `sides` running from `top` down to
+  // it. Pieces join up automatically; neighbouring yards share a side.
+  var YARDS = [
+    { c0: 0, c1: 4, top: 376, front: 472, gates: [1], sides: [4] },   // west cottage; the cliff edge closes its west side
+    { c0: 4, c1: 9, top: 376, front: 472, gates: [6], sides: [4, 9] },
+    { c0: 12, c1: 17, top: 376, front: 440, gates: [14], sides: [12, 17] },
+    { c0: 17, c1: 22, top: 376, front: 440, gates: [20], sides: [17, 22] }
+  ];
+  // Woods: stands of the first map's pines, planted by forest.js (each block is a
+  // .tall-tree it fills with staggered, overlapping rows). World px rects, at least
+  // 112 tall so forest.js doesn't grow them. Kept clear of roads, stairs, doors,
+  // yards, farm plots and the cave pass. Each stand is solid and depth-sorted.
+  var FORESTS = [
+    // along the foot of the north cliffs, with clearings at the stairs and the falls bridge
+    [0, 152, 288, 128], [416, 152, 480, 128], [1664, 152, 336, 128],
+    // the middle: under the meadow, by the meadow stairs, the east edge, the highlands' corner
+    [0, 632, 224, 112], [480, 632, 96, 112], [1888, 632, 112, 112], [1904, 344, 96, 160],
+    // the south: west of town, south of the tent, the east countryside
+    [256, 856, 192, 192], [640, 1160, 288, 112], [1696, 1160, 96, 128], [1904, 1144, 96, 160]
+  ];
+  // Fence cells from YARDS, each with the picket tile for its connections (tees where
+  // yards share a side), and a collider that follows the wood: half a rail towards
+  // each connection.
+  var pickets = (function () {
+    var cells = {};
+    YARDS.forEach(function (yd) {
+      for (var c = yd.c0; c <= yd.c1; c++) if (yd.gates.indexOf(c) < 0) cells[c + "," + yd.front] = true;
+      yd.sides.forEach(function (c) { for (var y = yd.top; y < yd.front; y += 32) cells[c + "," + y] = true; });
+    });
+    var NAMES = { EW: "straight-ew", NS: "straight-ns", ES: "corner-se", SW: "corner-sw", EN: "corner-ne", NW: "corner-nw",
+      E: "end-e", W: "end-w", S: "end-s", N: "end-n", "": "post",
+      ENW: "tee-new", ESW: "tee-esw", ENS: "tee-nes", NSW: "tee-nsw", ENSW: "cross-nesw" };
+    return Object.keys(cells).map(function (key) {
+      var c = +key.split(",")[0], y = +key.split(",")[1], x = c * 32;
+      var dirs = (cells[(c + 1) + "," + y] ? "E" : "") + (cells[c + "," + (y - 32)] ? "N" : "") +
+        (cells[c + "," + (y + 32)] ? "S" : "") + (cells[(c - 1) + "," + y] ? "W" : "");
+      var tile = NAMES[dirs.split("").sort().join("")] || "post";
+      var solids = [[x + 12, y + 16, 8, 7]];  // the post
+      if (dirs.indexOf("E") >= 0) solids.push([x + 12, y + 16, 20, 7]);
+      if (dirs.indexOf("W") >= 0) solids.push([x, y + 16, 20, 7]);
+      if (dirs.indexOf("N") >= 0) solids.push([x + 12, y, 8, 23]);
+      if (dirs.indexOf("S") >= 0) solids.push([x + 12, y + 16, 8, 16]);
+      return { x: x, y: y, tile: tile, solids: solids };
+    });
+  })();
+
+  // Cobbled paths, roads and the plaza (resources/images/tiles/village-square/paving/),
+  // world px rects. They snap to the ground's 16px grid and overlapping rects merge
+  // into one paved area, so pieces always join. Widths make a hierarchy: main streets
+  // 64px, the neighborhood lane 48px, house approaches 32px.
+  var PATHS = [
+    // NW meadow neighborhood
+    [320, 344, 48, 192],   // lane from the top stairs (x 320-352)...
+    [320, 488, 128, 48],   // ...over to the meadow stairs (x 384-448)
+    [384, 600, 64, 160],   // meadow stairs down to the main road
+    [32, 520, 320, 48],    // west lane
+    [384, 488, 336, 48],   // east lane
+    [32, 456, 32, 64], [192, 440, 32, 80], [448, 424, 32, 64], [640, 408, 32, 80],  // to each door, through its gate
+    // The plaza: the town square, paved to match (its grass beds are PAVING_HOLES)
+    [736, 632, 512, 320],
+    // The town centre's streets in stone. Out in the countryside the roads stay the
+    // ground's own soft paths, so the stone stops where the town does.
+    [960, 184, 64, 256],   // up the cave pass to the cave, and on down to...
+    [736, 440, 512, 64],   // ...the road round the town hall
+    [736, 504, 64, 128], [1184, 504, 64, 128],  // into the plaza's top corners
+    [1120, 344, 32, 96],   // stairs off the top strip by the falls, down to that road
+    [384, 760, 352, 64],   // main road, from the meadow stairs to the plaza
+    [960, 952, 64, 128]    // plaza down to the lower road
+  ];
+  // Left unpaved inside PATHS: the plaza's grass beds (flower beds and benches)
+  var PAVING_HOLES = [
+    [800, 632, 64, 64], [1120, 632, 64, 64], [800, 824, 64, 64], [1120, 824, 64, 64],
+    [864, 920, 64, 32], [1056, 920, 64, 32]
+  ];
+  // Small props cut from river-ground.png (the plaza's flower beds and the town's
+  // yard pieces), grass keyed out, depth-sorted like the other objects. A clump is
+  // one plant from a flower bed.
+  var PROP_SOURCES = {
+    "flowers-pink": [800, 322, 64, 30], "flowers-white": [800, 354, 64, 30],
+    "flowers-yellow": [1120, 322, 64, 30], "flowers-red": [1120, 354, 64, 30],
+    "clump-pink": [800, 322, 32, 30], "clump-white": [832, 354, 32, 30],
+    "clump-yellow": [1120, 322, 32, 30], "clump-red": [1152, 354, 32, 30],
+    mailbox: [384, 416, 32, 36], well: [224, 380, 32, 36], rocks: [160, 424, 32, 20], crate: [574, 422, 36, 22]
+  };
+  var PROPS = [
+    { s: "well", x: 296, y: 336 },
+    // planting in the strip beside each cottage, inside its yard
+    { s: "clump-red", x: 96, y: 404 }, { s: "clump-yellow", x: 96, y: 438 },
+    { s: "clump-pink", x: 256, y: 400 }, { s: "clump-white", x: 256, y: 434 },
+    { s: "clump-yellow", x: 512, y: 372 }, { s: "clump-pink", x: 512, y: 404 },
+    { s: "clump-white", x: 576, y: 372 }, { s: "clump-red", x: 576, y: 404 }
+  ];
+
+  // The town hall from the village-square kit (4 x 4 tiles, 128 x 128), drawn at 1.5x
+  // (192) so it outranks the square's lamps and noticeboard. Its back meets the street
+  // round it and its front steps into the top of the square; its double doors stay
+  // centred on x 992, and the town hall door trigger moves down to them.
+  var TOWN_HALL = { x: 896, y: 504, size: 192, src: "resources/images/tiles/village-square/town-hall/atlas.png?v=1" };
+  // The square's fountain: the kit's small stone one at 1.5x (96), in place of the
+  // generated fountain, so the hall is the focal point. Centred where the old one stood.
+  var FOUNTAIN = { x: 944, y: 736, size: 96, src: "resources/images/tiles/village-square/props/fountain.png?v=1" };
+  function cottageTiles(c) {
+    var r = c.roof + "-roof-", w = c.wall + "-";
+    return [r + "top-left", r + "peak", r + "top-right", r + "eave-left", r + "center", r + "eave-right",
+      w + "wall-left", w + "upper-window", w + "wall-right", w + "window-planter-left", w + "door", w + "window-planter-right"];
+  }
+
+  // Generated objects left out: trees that would stand on a cliff face, inside a
+  // cottage or on a path, and the generated town hall (TOWN_HALL replaces it). Their
+  // colliders go too, so nothing invisible is left behind.
+  var faces = terraces.map(function (t) { return { x0: t.x, x1: t.x + t.width, y0: t.y + t.height - 64, y1: t.y + t.height }; });
+  var hidden = D.objects.filter(function (o) {
+    var footX = o.x + o.w / 2, tree = /^(oak|pine|tree-)/.test(o.s);
+    return (TOWN_HALL && o.s === "town-hall") || (FOUNTAIN && o.s === "fountain-0") ||
+      faces.some(function (f) { return o.base > f.y0 && o.base <= f.y1 && o.x + o.w > f.x0 && o.x < f.x1; }) ||
+      COTTAGES.some(function (c) { return o.x < c.x + 96 && o.x + o.w > c.x && o.y < c.y + 128 && o.base > c.y; }) ||
+      tree && FORESTS.some(function (f) { return o.x + o.w > f[0] && o.x < f[0] + f[2] && o.base > f[1] && o.y < f[1] + f[3]; }) ||
+      tree && YARDS.some(function (yd) { return o.x + o.w > yd.c0 * 32 && o.x < (yd.c1 + 1) * 32 && o.base > yd.top - 32 && o.y < yd.front + 32; }) ||
+      tree && PATHS.some(function (p) { return footX > p[0] - 16 && footX < p[0] + p[2] + 16 && o.base > p[1] && o.base - 24 < p[1] + p[3]; });
+  });
+  function insideHidden(x, y, w, h) {
+    return hidden.some(function (o) { return x >= o.x && y >= o.y && x + w <= o.x + o.w && y + h <= o.base; });
+  }
+
   // Villagers: Willowfall character sheets, 32px frames (rows face down, left,
   // right, up; columns 0-3 are the walk loop), drawn at 1.5x
   var VS = 48, SHEET_ROWS = { front: 0, left: 1, right: 2, back: 3 };
 
-  // --- Colliders: keep the top of the map (river, bridge, cave), replace the rest
+  // --- Colliders: keep the cave, replace the rest. The terraces and the falls
+  // pool take the place of the old top river and its bridge.
   (function () {
     var old = WORLD_COLLIDERS.mainMap;
-    var keep = old.solids.filter(function (s) {
-      return (/^bridgeTop(Left|Right)Block$/.test(s.tag) && s.y < 300) || /^cave-/.test(s.tag);
+    var keep = old.solids.filter(function (s) { return /^cave-/.test(s.tag); });
+    D.solids.forEach(function (s) {
+      if (!insideHidden(s[0], s[1], s[2], s[3])) keep.push({ x: s[0], y: s[1], width: s[2], height: s[3], tag: "river" });
     });
-    keep.push({ x: 1810, y: 180, width: 190, height: 180, tag: "bridgeTopRightBlock" });
-    D.solids.forEach(function (s) { keep.push({ x: s[0], y: s[1], width: s[2], height: s[3], tag: "river" }); });
+    COTTAGES.forEach(function (c) { keep.push({ x: c.x + 4, y: c.y + 64, width: 88, height: 58, tag: "river-cottage" }); });
+    FORESTS.forEach(function (f) { keep.push({ x: f[0] + 8, y: f[1] + 40, width: f[2] - 16, height: f[3] - 48, tag: "river-forest" }); });
+    pickets.forEach(function (f) {
+      f.solids.forEach(function (b) { keep.push({ x: b[0], y: b[1], width: b[2], height: b[3], tag: "river-picket" }); });
+    });
+    if (TOWN_HALL) keep.push({ x: TOWN_HALL.x + 6, y: TOWN_HALL.y + 96, width: TOWN_HALL.size - 12, height: 90, tag: "river-town-hall" });
+    if (FOUNTAIN) keep.push({ x: FOUNTAIN.x + 12, y: FOUNTAIN.y + 56, width: 72, height: 28, tag: "river-fountain" });
+    terraces.forEach(function (t) {
+      t.solids.forEach(function (s) { keep.push(s); });
+    });
+    // The head of the cave pass narrows into the cave's own walls (cave-left/right, x 950-1040)
+    if (PASS) {
+      keep.push({ x: PASS.x, y: 120, width: 950 - PASS.x, height: PASS.top - 120 + 6, tag: "river-pass" });
+      keep.push({ x: 1040, y: 120, width: PASS.x + PASS.width - 1040, height: PASS.top - 120 + 6, tag: "river-pass" });
+    }
+    if (POOL) {
+      var B = POOL.bridge, bottom = POOL.y + POOL.height + 4;
+      if (!B) keep.push({ x: POOL.x, y: POOL.y, width: POOL.width, height: bottom - POOL.y, tag: "river-pool" });
+      else {  // the water above and below the bridge deck
+        keep.push({ x: POOL.x, y: POOL.y, width: POOL.width, height: B.deckTop - POOL.y, tag: "river-pool" });
+        keep.push({ x: POOL.x, y: B.deckBottom, width: POOL.width, height: bottom - B.deckBottom, tag: "river-pool" });
+      }
+    }
     WORLD_COLLIDERS.mainMap = {
       playerSpawn: D.spawn,
       solids: keep,
       triggers: (old.triggers || []).filter(function (t) { return t.tag === "caveEntrance"; })
     };
+    fences.forEach(function (f) {
+      f.tile.bounds.forEach(function (b) {
+        keep.push({ x: f.x + b[0], y: f.y + b[1], width: b[2], height: b[3], tag: "river-fence" });
+      });
+    });
   })();
 
   var objects = [];   // { el, x, w, top, base, z }
@@ -50,15 +238,152 @@
     return d;
   }
 
-  // Mask the whole surface once. The two moving textures stay behind the
-  // stationary bridge, banks and small props baked into river-ground.png.
-  function mountWater(ground) {
-    if (!global.CSS || !CSS.supports("mask-image", "url(x)")) return;
+  // The water sits under the ground, which has its water pixels cut out, so the
+  // bridge, banks and small props stay on top without a mask over the whole map.
+  // It reaches up into the falls pool; above the ground it's clipped to the pool.
+  function mountWater(map) {
     var water = document.createElement("div");
+    var top = POOL ? POOL.y : D.originY + 32, below = D.originY + 32 - top;
     water.className = "rw-water";
-    water.style.maskImage = "url(" + IMG + "river-water-mask.png?v=" + D.v + ")";
+    water.style.cssText = "left:0;top:" + top + "px;width:2000px;height:" + (D.height - top) + "px;z-index:9";
+    if (POOL) {
+      water.style.clipPath = "polygon(" + [[POOL.x, 0], [POOL.x + POOL.width, 0], [POOL.x + POOL.width, below],
+        [2000, below], [2000, D.height - top], [0, D.height - top], [0, below], [POOL.x, below]]
+        .map(function (p) { return p[0] + "px " + p[1] + "px"; }).join(",") + ")";
+    }
     water.innerHTML = '<div class="rw-tide"></div><div class="rw-current"></div>';
-    ground.appendChild(water);
+    map.appendChild(water);
+  }
+
+  // One canvas per terrace (z 10, under Dylan), painted from the 32px tiles as they load.
+  var tileImages = {};
+  function drawTerrace(t) {
+    var c = document.createElement("canvas"), w = Math.min(t.width, D.width - t.x); // stop at the map's edge
+    c.className = "rw-terrace";
+    c.width = w; c.height = t.height;
+    c.style.cssText = "position:absolute;left:" + t.x + "px;top:" + t.y + "px;width:" + w + "px;height:" +
+      t.height + "px;image-rendering:pixelated;pointer-events:none;z-index:10";
+    var ctx = c.getContext("2d");
+    var byName = {};
+    t.tiles.forEach(function (tile) { (byName[tile.name] = byName[tile.name] || []).push(tile); });
+    Object.keys(byName).forEach(function (name) {
+      var img = tileImages[name];
+      if (!img) {
+        img = tileImages[name] = new Image();
+        img.src = "resources/images/tiles/golden-cliffs/" + name + ".png?v=1";
+      }
+      function paint() {
+        byName[name].forEach(function (tile) { ctx.drawImage(img, tile.x - t.x, tile.y - t.y, 32, 32); });
+      }
+      if (img.complete && img.naturalWidth) paint(); else img.addEventListener("load", paint);
+    });
+    return c;
+  }
+
+  // All PATHS on one canvas, autotiled at half-tile (16px) steps: each cell takes the
+  // matching quarter of a paving tile, picked by which sides of it are path. Cells
+  // sit on the ground's grid (x from 0, y from originY), and each rect covers every
+  // cell it touches, so rects that meet or overlap always join up. Holes are cut
+  // back out afterwards and get borders like any other edge.
+  var PAVING = "resources/images/tiles/village-square/paving/";
+  function drawPaths(rects, holes) {
+    var S = 16, oy = D.originY % S, on = {}, i0 = Infinity, j0 = Infinity, i1 = -Infinity, j1 = -Infinity;
+    function cover(r, value) {
+      var a = Math.floor(r[0] / S), b = Math.ceil((r[0] + r[2]) / S), c0 = Math.floor((r[1] - oy) / S), d = Math.ceil((r[1] + r[3] - oy) / S);
+      for (var j = c0; j < d; j++) for (var i = a; i < b; i++) on[i + "," + j] = value;
+      return [a, b, c0, d];
+    }
+    rects.forEach(function (r) {
+      var e = cover(r, true);
+      i0 = Math.min(i0, e[0]); i1 = Math.max(i1, e[1]); j0 = Math.min(j0, e[2]); j1 = Math.max(j1, e[3]);
+    });
+    (holes || []).forEach(function (r) { cover(r, false); });
+    var cols = i1 - i0, rows = j1 - j0, x0 = i0 * S, y0 = j0 * S + oy;
+    var c = document.createElement("canvas");
+    c.className = "rw-paths";
+    c.width = cols * S; c.height = rows * S;
+    c.style.cssText = "position:absolute;left:" + x0 + "px;top:" + y0 + "px;width:" + c.width + "px;height:" + c.height +
+      "px;image-rendering:pixelated;pointer-events:none;z-index:9";
+    var ctx = c.getContext("2d"), images = {}, cells = [];
+    for (var j = j0; j < j1; j++) for (var i = i0; i < i1; i++) {
+      if (!on[i + "," + j]) continue;
+      var h = !on[(i - 1) + "," + j] ? "w" : !on[(i + 1) + "," + j] ? "e" : "m";
+      var v = !on[i + "," + (j - 1)] ? "n" : !on[i + "," + (j + 1)] ? "s" : "m";
+      var name = v === "m" && h === "m" ? ["cobble-a", "cobble-b", "cobble-worn"][((i >> 1) * 7 + (j >> 1) * 3) % 3] :
+        v === "m" ? "border-" + h : "border-" + v + (h === "m" ? "" : h);
+      // Which quarter of the 32px tile: border sides use their own half, fill alternates
+      var qx = h === "w" ? 0 : h === "e" ? 16 : (i & 1) * 16, qy = v === "n" ? 0 : v === "s" ? 16 : (j & 1) * 16;
+      cells.push({ name: name, sx: qx, sy: qy, dx: (i - i0) * S, dy: (j - j0) * S });
+    }
+    cells.forEach(function (cell) {
+      var img = images[cell.name];
+      if (!img) {
+        img = images[cell.name] = new Image();
+        img.src = PAVING + cell.name + ".png?v=1";
+      }
+      function paint() { ctx.drawImage(img, cell.sx, cell.sy, 16, 16, cell.dx, cell.dy, 16, 16); }
+      if (img.complete && img.naturalWidth) paint(); else img.addEventListener("load", paint);
+    });
+    return c;
+  }
+
+  // A small prop cut out of river-ground.png, with the meadow grass made transparent
+  var GRASS = ["73cda7", "54b991", "88d9b6"];
+  function drawProp(p, groundImg) {
+    var src = PROP_SOURCES[p.s], c = document.createElement("canvas");
+    c.className = "rw-prop";
+    c.width = src[2]; c.height = src[3];
+    c.style.cssText = "position:absolute;left:" + p.x + "px;top:" + p.y + "px;width:" + src[2] + "px;height:" + src[3] +
+      "px;image-rendering:pixelated;pointer-events:none;z-index:" + Z_BEHIND;
+    function paint() {
+      var ctx = c.getContext("2d");
+      ctx.drawImage(groundImg, src[0], src[1], src[2], src[3], 0, 0, src[2], src[3]);
+      var data = ctx.getImageData(0, 0, src[2], src[3]), d = data.data;
+      for (var k = 0; k < d.length; k += 4) {
+        var hex = ((1 << 24) | (d[k] << 16) | (d[k + 1] << 8) | d[k + 2]).toString(16).slice(1);
+        if (GRASS.indexOf(hex) >= 0) d[k + 3] = 0;
+      }
+      ctx.putImageData(data, 0, 0);
+    }
+    if (groundImg.complete && groundImg.naturalWidth) paint(); else groundImg.addEventListener("load", paint);
+    return c;
+  }
+
+  // A cottage on one 96 x 128 canvas, depth-sorted against Dylan like the other objects
+  function drawCottage(cottage) {
+    var c = document.createElement("canvas");
+    c.className = "rw-cottage";
+    c.width = 96; c.height = 128;
+    c.style.cssText = "position:absolute;left:" + cottage.x + "px;top:" + cottage.y +
+      "px;width:96px;height:128px;image-rendering:pixelated;pointer-events:none;z-index:" + Z_BEHIND;
+    var ctx = c.getContext("2d");
+    cottageTiles(cottage).forEach(function (name, i) {
+      var img = new Image();
+      img.onload = function () { ctx.drawImage(img, (i % 3) * 32, Math.floor(i / 3) * 32, 32, 32); };
+      img.src = "resources/images/tiles/cottage-kit/" + name + ".png?v=1";
+    });
+    return c;
+  }
+
+  // The falls bridge reuses the main road's river bridge, baked into river-ground.png
+  // across the same columns (grid rows 13-16), shortened to 96px: top rail, 64px of
+  // deck, bottom rail. The planks run vertically, so the cut doesn't show. z 21 puts
+  // it in front of the foot of the waterfall (z 20).
+  function drawPoolBridge(pool) {
+    var c = document.createElement("canvas"), sy = 13 * 32;
+    c.className = "rw-falls-bridge";
+    c.width = pool.width; c.height = 96;
+    c.style.cssText = "position:absolute;left:" + pool.x + "px;top:" + pool.bridge.y + "px;width:" + pool.width +
+      "px;height:96px;image-rendering:pixelated;pointer-events:none;z-index:21";
+    var img = new Image();
+    img.onload = function () {
+      var ctx = c.getContext("2d");
+      ctx.drawImage(img, pool.x, sy, pool.width, 16, 0, 0, pool.width, 16);
+      ctx.drawImage(img, pool.x, sy + 32, pool.width, 64, 0, 16, pool.width, 64);
+      ctx.drawImage(img, pool.x, sy + 112, pool.width, 16, 0, 80, pool.width, 16);
+    };
+    img.src = IMG + "river-ground.png?v=" + D.v;
+    return c;
   }
 
   function mount(map) {
@@ -79,17 +404,71 @@
       "background:url(resources/images/tiles/grass-meadow.png) 0 24px/32px repeat;image-rendering:pixelated;z-index:0";
     map.appendChild(base);
     // z 9: above the top river's layer (z 8, which has a grass background) so the junction shows
+    mountWater(map);
     var ground = el("rw-ground", 0, D.originY, 2000, D.height - D.originY, IMG + "river-ground.png?v=" + D.v, 9);
     map.appendChild(ground);
-    mountWater(ground);
 
-    D.objects.forEach(function (o) {
+    if (PATHS.length) map.appendChild(drawPaths(PATHS, PAVING_HOLES));
+    terraces.forEach(function (t) { map.appendChild(drawTerrace(t)); });
+    if (POOL && POOL.bridge) map.appendChild(drawPoolBridge(POOL));
+
+    fences.forEach(function (f) {
+      var d = el("rw-fence", f.x, f.y, 48, 48, IMG + "golden-fences.png?v=1", Z_BEHIND);
+      d.style.backgroundSize = "144px 96px";
+      d.style.backgroundPosition = (-f.tile.col * 48) + "px " + (-f.tile.row * 48) + "px";
+      map.appendChild(d);
+      var base = f.y + Math.max.apply(null, f.tile.bounds.map(function (b) { return b[1] + b[3]; }));
+      objects.push({ el: d, x: f.x, w: 48, top: f.y, base: base, z: Z_BEHIND });
+    });
+
+    COTTAGES.forEach(function (c) {
+      var d = drawCottage(c);
+      map.appendChild(d);
+      objects.push({ el: d, x: c.x, w: 96, top: c.y, base: c.y + 122, z: Z_BEHIND });
+    });
+    FORESTS.forEach(function (f) {
+      var d = document.createElement("div");
+      d.className = "tall-tree rw-forest";  // forest.js plants it
+      // .tall-tree's 96px margin-top is for the first map's layout
+      d.style.cssText = "left:" + f[0] + "px;top:" + f[1] + "px;width:" + f[2] + "px;height:" + f[3] + "px;margin-top:0;pointer-events:none;z-index:" + Z_BEHIND;
+      map.appendChild(d);
+      objects.push({ el: d, x: f[0], w: f[2], top: f[1], base: f[1] + f[3] - 6, z: Z_BEHIND });
+    });
+    pickets.forEach(function (f) {
+      var d = el("rw-picket", f.x, f.y, 32, 32, "resources/images/tiles/picket-fences/" + f.tile + ".png?v=1", Z_BEHIND);
+      map.appendChild(d);
+      objects.push({ el: d, x: f.x, w: 32, top: f.y, base: f.y + 23, z: Z_BEHIND });
+    });
+    if (TOWN_HALL) {
+      var H = TOWN_HALL.size, hall = el("rw-town-hall", TOWN_HALL.x, TOWN_HALL.y, H, H, TOWN_HALL.src, Z_BEHIND);
+      map.appendChild(hall);
+      objects.push({ el: hall, x: TOWN_HALL.x, w: H, top: TOWN_HALL.y, base: TOWN_HALL.y + H - 6, z: Z_BEHIND });
+      D.doors.forEach(function (d) { if (d.name === "Town hall") d.y = TOWN_HALL.y + H - 2; });
+    }
+    if (FOUNTAIN) {
+      var F = FOUNTAIN.size, fountain = el("rw-fountain", FOUNTAIN.x, FOUNTAIN.y, F, F, FOUNTAIN.src, Z_BEHIND);
+      map.appendChild(fountain);
+      objects.push({ el: fountain, x: FOUNTAIN.x, w: F, top: FOUNTAIN.y, base: FOUNTAIN.y + 88, z: Z_BEHIND });
+    }
+    var groundImg = new Image();
+    groundImg.src = IMG + "river-ground.png?v=" + D.v;
+    PROPS.forEach(function (p) {
+      var d = drawProp(p, groundImg), src = PROP_SOURCES[p.s];
+      map.appendChild(d);
+      objects.push({ el: d, x: p.x, w: src[2], top: p.y, base: p.y + src[3], z: Z_BEHIND });
+    });
+
+    D.objects.filter(function (o) { return hidden.indexOf(o) < 0; }).forEach(function (o) {
       var d = el("rw-obj", o.x, o.y, o.w, o.h, IMG + o.s + ".png?v=" + D.v, Z_BEHIND);
       if (o.frames) d.style.backgroundSize = (o.w * o.frames) + "px " + o.h + "px"; // a strip of frames
       map.appendChild(d);
       objects.push({ el: d, x: o.x, w: o.w, top: o.y, base: o.base, z: Z_BEHIND, frames: o.frames });
     });
 
+    // June's loop round the square: keep its top edge clear of the bigger town hall
+    if (TOWN_HALL) D.routes.forEach(function (r) {
+      r.pts.forEach(function (p) { if (p[0] > TOWN_HALL.x - 64 && p[0] < TOWN_HALL.x + TOWN_HALL.size + 64 && p[1] > TOWN_HALL.y + 96 && p[1] < TOWN_HALL.y + TOWN_HALL.size + 16) p[1] = TOWN_HALL.y + TOWN_HALL.size + 20; });
+    });
     D.routes.forEach(function (r, i) {
       var start = r.pts[0];
       var d = el("rw-villager", start[0] - VS / 2, start[1] - VS + 3, VS, VS,

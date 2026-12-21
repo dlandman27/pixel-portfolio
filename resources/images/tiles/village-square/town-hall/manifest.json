@@ -1,0 +1,23 @@
+{
+  "cellSize": 32,
+  "columns": 4,
+  "rows": 4,
+  "names": [
+    "roof-top-left",
+    "roof-ridge-left",
+    "roof-ridge-right",
+    "roof-top-right",
+    "roof-eave-left",
+    "roof-clock-left",
+    "roof-clock-right",
+    "roof-eave-right",
+    "wall-window-left",
+    "wall-center-left",
+    "wall-center-right",
+    "wall-window-right",
+    "foundation-left",
+    "door-left",
+    "door-right",
+    "foundation-right"
+  ]
+}

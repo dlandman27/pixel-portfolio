@@ -1,0 +1,179 @@
+{
+  "previewOnly": true,
+  "width": 512,
+  "height": 448,
+  "tileSize": 32,
+  "pavedCells": [
+    "0,8",
+    "0,9",
+    "1,8",
+    "1,9",
+    "10,10",
+    "10,11",
+    "10,6",
+    "10,7",
+    "10,8",
+    "10,9",
+    "11,10",
+    "11,11",
+    "11,6",
+    "11,7",
+    "11,8",
+    "11,9",
+    "12,10",
+    "12,7",
+    "12,8",
+    "12,9",
+    "13,8",
+    "13,9",
+    "14,8",
+    "14,9",
+    "15,8",
+    "15,9",
+    "2,8",
+    "2,9",
+    "3,10",
+    "3,7",
+    "3,8",
+    "3,9",
+    "4,10",
+    "4,11",
+    "4,6",
+    "4,7",
+    "4,8",
+    "4,9",
+    "5,10",
+    "5,11",
+    "5,6",
+    "5,7",
+    "5,8",
+    "5,9",
+    "6,10",
+    "6,11",
+    "6,6",
+    "6,7",
+    "6,8",
+    "6,9",
+    "7,10",
+    "7,11",
+    "7,12",
+    "7,13",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "7,9",
+    "8,10",
+    "8,11",
+    "8,12",
+    "8,13",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8",
+    "8,9",
+    "9,10",
+    "9,11",
+    "9,6",
+    "9,7",
+    "9,8",
+    "9,9"
+  ],
+  "objects": [
+    {
+      "x": 224,
+      "asset": "courtyard/entrance-steps.png",
+      "y": 144
+    },
+    {
+      "x": 192,
+      "asset": "town-hall/atlas.png",
+      "y": 32
+    },
+    {
+      "x": 64,
+      "asset": "courtyard/tree.png",
+      "y": 112
+    },
+    {
+      "x": 384,
+      "asset": "courtyard/tree.png",
+      "y": 80
+    },
+    {
+      "x": 128,
+      "asset": "courtyard/hedge.png",
+      "y": 120
+    },
+    {
+      "x": 320,
+      "asset": "courtyard/hedge.png",
+      "y": 120
+    },
+    {
+      "x": 112,
+      "asset": "props/noticeboard.png",
+      "y": 152
+    },
+    {
+      "x": 336,
+      "asset": "courtyard/market-cart.png",
+      "y": 176
+    },
+    {
+      "x": 48,
+      "asset": "courtyard/shrubs.png",
+      "y": 192
+    },
+    {
+      "x": 416,
+      "asset": "courtyard/shrubs.png",
+      "y": 192
+    },
+    {
+      "x": 64,
+      "asset": "props/lamp.png",
+      "y": 208
+    },
+    {
+      "x": 400,
+      "asset": "props/lamp.png",
+      "y": 208
+    },
+    {
+      "x": 144,
+      "asset": "props/fountain.png",
+      "y": 224
+    },
+    {
+      "x": 112,
+      "asset": "props/bench.png",
+      "y": 304
+    },
+    {
+      "x": 320,
+      "asset": "props/bench.png",
+      "y": 304
+    },
+    {
+      "x": 112,
+      "asset": "courtyard/flower-bed.png",
+      "y": 344
+    },
+    {
+      "x": 320,
+      "asset": "props/planter.png",
+      "y": 344
+    },
+    {
+      "x": 48,
+      "asset": "courtyard/hedge.png",
+      "y": 376
+    },
+    {
+      "x": 400,
+      "asset": "courtyard/shrubs.png",
+      "y": 368
+    }
+  ]
+}

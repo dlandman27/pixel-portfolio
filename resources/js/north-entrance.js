@@ -77,7 +77,8 @@
       var keys = Object.keys(names), loaded = await Promise.all(keys.map(function (key) { return load(names[key]); }));
       if (!map.isConnected) return;
       var images = {}; keys.forEach(function (key, i) { images[key] = loaded[i]; });
-      var ripples = terrain(map, images);
+      // The river world has terraces and a falls pool here instead (river-world.js)
+      var ripples = root.RIVER_MODE ? null : terrain(map, images);
       // Two overlapping cliff tiers frame the doorway, with clear space for the falls.
       for (var x = -80, i = 0; x < 2000; x += 136, i++) {
         sprite(map, images, 'cliff-back-' + i, 'cliff', x, -142 + hash(i, 2) * 24, 212, 206, 12);
@@ -102,16 +103,19 @@
       sprite(map, images, 'grotto', 'grotto', grottoLeft, 30, grottoWidth, 156, 48);
       // The bridge, drawn here because #wrapper clips everything above y=192 and
       // its top end has to land on the terrace (the clipped #bridge is hidden).
-      var deck = canvas(images.bridge.width, images.bridge.height), dctx = deck.getContext('2d');
-      dctx.imageSmoothingEnabled = false;
-      dctx.drawImage(images.bridge, 0, 0);
-      layer(map, deck, 'bridge', 934, 152, 128, 224, 10).style.filter = 'drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25))';
+      // The river world reaches the cave through a pass between two cliffs instead (river-world.js).
+      if (!root.RIVER_MODE) {
+        var deck = canvas(images.bridge.width, images.bridge.height), dctx = deck.getContext('2d');
+        dctx.imageSmoothingEnabled = false;
+        dctx.drawImage(images.bridge, 0, 0);
+        layer(map, deck, 'bridge', 934, 152, 128, 224, 10).style.filter = 'drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25))';
+      }
       var f = falls.getContext('2d', { willReadFrequently: true }), pixels = f.getImageData(0, 0, falls.width, falls.height), flowing = [];
       for (var at = 0; at < pixels.data.length; at += 4) {
         if (pixels.data[at + 3] && pixels.data[at + 1] > 120 && pixels.data[at + 2] > 140 && pixels.data[at] < pixels.data[at + 1] * .78) flowing.push(at);
       }
-      var riverContext = ripples.canvas.getContext('2d');
-      state = { map: map, context: riverContext, riverMask: ripples.mask, falls: f, pixels: pixels,
+      var riverContext = ripples && ripples.canvas.getContext('2d');
+      state = { map: map, context: riverContext, riverMask: ripples && ripples.mask, falls: f, pixels: pixels,
         base: new Uint8ClampedArray(pixels.data), flowing: flowing, width: falls.width, frame: -1 };
       map.classList.add('has-woodland-north'); map.dataset.northEntrance = 'ready';
       update(0);
@@ -127,8 +131,18 @@
     var frame = reduced ? 0 : Math.floor(now / 100);
     if (frame === state.frame) return;
     state.frame = frame;
-    var c = state.context; c.clearRect(0, 0, 1000, 200);
-    var time = reduced ? 0 : now / 1000;
+    var c = state.context, time = reduced ? 0 : now / 1000;
+    if (c) ripple(c, time);
+    state.flowing.forEach(function (i) {
+      var x = i / 4 % state.width, y = Math.floor(i / 4 / state.width);
+      var band = ((y - Math.floor(time * 8) + Math.floor(x / 3) * 5) % 19 + 19) % 19;
+      var light = band < 3 ? 8 : band < 6 ? -4 : 0;
+      for (var channel = 0; channel < 3; channel++) state.pixels.data[i + channel] = state.base[i + channel] + light;
+    });
+    state.falls.putImageData(state.pixels, 0, 0);
+  }
+  function ripple(c, time) {
+    c.clearRect(0, 0, 1000, 200);
     // Keep the water texture still. Sparse, low-contrast highlights provide
     // a gentle current without moving or shimmering the whole river.
     c.save(); c.clip(state.riverMask);
@@ -139,13 +153,6 @@
       c.fillRect(px, py, 2 + Math.floor(hash(y, x) * 3), 1);
     }
     c.restore();
-    state.flowing.forEach(function (i) {
-      var x = i / 4 % state.width, y = Math.floor(i / 4 / state.width);
-      var band = ((y - Math.floor(time * 8) + Math.floor(x / 3) * 5) % 19 + 19) % 19;
-      var light = band < 3 ? 8 : band < 6 ? -4 : 0;
-      for (var channel = 0; channel < 3; channel++) state.pixels.data[i + channel] = state.base[i + channel] + light;
-    });
-    state.falls.putImageData(state.pixels, 0, 0);
   }
   root.NorthEntrance = { mount: mount, update: update };
 })(window);
