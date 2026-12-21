@@ -1,6 +1,7 @@
 // intro.js
 // Runs the opening once, in order:
-//   1. DYLAN / LANDMAN letters fall in (CSS) while the page loads.
+//   1. DYLAN / LANDMAN letters fall in (CSS) while the page loads, and the
+//      progress bar fills as images load (capped short of full until window load).
 //   2. As soon as the letters have landed AND the page has loaded, the
 //      letters tumble away and a circle wipe opens on Dylan.
 //   3. Dylan drops in, lands with a dust puff, then the tutorial bubble shows.
@@ -14,13 +15,17 @@
   var SKIP_MIN_MS = 450; // never cut the letters off before they're readable
   var LEAVE_MS = 380; // letters tumbling away
   var IRIS_MS = 650; // circle wipe opening
+  var FULL_HOLD_MS = 250; // let the full bar register before the letters leave
   var REDUCED_MOTION =
     global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var startedAt = performance.now();
   var pageLoaded = false;
+  var loadedAt = 0;
   var skipRequested = false;
   var finished = false;
+  var shownProgress = 0;
+  var progressTimer = null;
 
   function elapsed() {
     return performance.now() - startedAt;
@@ -28,7 +33,7 @@
 
   function maybeBegin() {
     if (finished || !pageLoaded) return;
-    var holdUntil = skipRequested ? SKIP_MIN_MS : LETTERS_LANDED_MS;
+    var holdUntil = Math.max(skipRequested ? SKIP_MIN_MS : LETTERS_LANDED_MS, loadedAt + FULL_HOLD_MS);
     if (elapsed() < holdUntil) {
       setTimeout(maybeBegin, holdUntil - elapsed());
       return;
@@ -45,6 +50,8 @@
       return;
     }
     loader.classList.add("is-ready");
+    var status = loader.querySelector(".loader-status");
+    if (status) status.textContent = "READY";
 
     if (REDUCED_MOTION) {
       $(loader).fadeOut(250, function () {
@@ -116,6 +123,32 @@
     setTimeout(function () { puff.remove(); }, 600);
   }
 
+  // Only moves forward; a bar that slides back reads as broken.
+  function setProgress(p) {
+    p = Math.max(0, Math.min(1, p));
+    if (p <= shownProgress) return;
+    shownProgress = p;
+    var bar = document.querySelector(".loader-bar");
+    if (!bar) return;
+    var pct = Math.round(p * 100);
+    bar.style.setProperty("--p", p);
+    bar.setAttribute("aria-valuenow", pct);
+    var label = document.querySelector(".loader-pct");
+    if (label) label.textContent = pct + "%";
+  }
+
+  // Real image progress where we can see it, with a slow time-based creep so
+  // the bar still moves while scripts and CSS backgrounds load. Never shows 100%
+  // until the load event fires.
+  function trackProgress() {
+    var imgs = document.images;
+    var done = 0;
+    for (var i = 0; i < imgs.length; i++) if (imgs[i].complete) done++;
+    var imageRatio = imgs.length ? done / imgs.length : 0;
+    var creep = 1 - Math.exp(-elapsed() / 1800);
+    setProgress(Math.min(0.95, Math.max(imageRatio, creep) * 0.95));
+  }
+
   function requestSkip(e) {
     if (finished) return;
     skipRequested = true;
@@ -127,8 +160,16 @@
   global.addEventListener("keydown", requestSkip);
   global.addEventListener("pointerdown", requestSkip);
 
+  $(function () {
+    trackProgress();
+    progressTimer = setInterval(trackProgress, 120);
+  });
+
   $(global).load(function () {
     pageLoaded = true;
+    loadedAt = elapsed();
+    clearInterval(progressTimer);
+    setProgress(1);
     maybeBegin();
   });
 })(window);
