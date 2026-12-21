@@ -1,5 +1,5 @@
 $(function () {
-  $('#map').load('resources/components/map.html', function () {
+  $('#map').load('resources/components/map.html?v=nopaws-1', function () {
     if (window.NorthEntrance) NorthEntrance.mount(this);
   });
 

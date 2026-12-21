@@ -6,17 +6,19 @@
   var names = {
     cliff: 'north-original-palette/cliff-terrace.png', grotto: 'north-original-palette/stone-grotto.png',
     waterfall: 'north-original-palette/waterfall-cliff.png',
-    pine: 'north-original-palette/pine-tree.png', rock: 'north-original-palette/moss-rocks.png',
+    pine: 'nature/pine-tree.png', rock: 'north-original-palette/moss-rocks.png',
     foliage: 'north-original-palette/fern-daisies.png', reeds: 'north-original-palette/river-reeds.png',
-    water: 'tiles/water.png'
+    bridge: 'roads/bridge-planks-long.png',
+    water: 'tiles/pond-water.png', waterTop: 'tiles/pond-edge-top.png', waterBottom: 'tiles/pond-edge-bottom.png'
   };
   function hash(x, y) {
     var n = Math.imul(x + 137, 374761393) ^ Math.imul(y + 71, 668265263);
     n = Math.imul(n ^ (n >>> 13), 1274126177);
     return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   }
-  function riverTop(x) { return 188 + Math.sin(x / 139) * 8 + Math.sin(x / 47) * 3; }
-  function riverBottom(x) { return 350 + Math.sin(x / 151 + 1) * 8; }
+  // Straight banks on the map's 32px tile grid (world y=24 is a tile edge).
+  function riverTop() { return 184; }
+  function riverBottom() { return 344; }
   function inRiver(x, y) { return y > riverTop(x) && y < riverBottom(x); }
   function canvas(w, h) {
     var c = document.createElement('canvas'); c.width = w; c.height = h; return c;
@@ -44,31 +46,21 @@
     ctx.putImageData(data, 0, 0);
     return layer(map, c, name, x, y, w, h, z);
   }
+  // Pines use the map's forest tree (forest.js) at the same 2x pixel scale,
+  // standing on the base of the box they're given.
+  function pine(map, images, name, x, y, w, h, z) {
+    var img = images.pine, pw = img.width * 2, ph = img.height * 2;
+    return sprite(map, images, name, 'pine', Math.round(x + w / 2 - pw / 2), Math.round(y + h - ph), pw, ph, z);
+  }
+  // The river, tiled from the pond set on the map's 32px grid: rocky edge
+  // tiles along both straight banks and pond water between, matching the ocean.
   function terrain(map, images) {
-    var tile = canvas(16, 16), t = tile.getContext('2d', { willReadFrequently: true });
-    t.imageSmoothingEnabled = false;
-    t.drawImage(images.water, 0, 0, 16, 16);
-    var data = t.getImageData(0, 0, 16, 16).data, water = [];
-    for (var i = 0; i < data.length; i += 4) {
-      var rgb = [data[i], data[i + 1], data[i + 2]];
-      water.push('rgb(' + rgb.join(',') + ')');
-    }
-    var c = canvas(1000, 280), ctx = c.getContext('2d');
+    var T = 32, c = canvas(2000, 560), ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    for (var y = 0; y < 280; y++) for (var x = 0; x < 1000; x++) {
-      var wx = x * 2, wy = y * 2 - 160, top = riverTop(wx), bottom = riverBottom(wx);
-      if (inRiver(wx, wy)) {
-        ctx.fillStyle = water[(y % 16) * 16 + x % 16];
-      } else if (wx >= 952 && wx <= 1040 && wy >= 116) {
-        ctx.fillStyle = ['#c5a773', '#c9ac79', '#bfa16e'][Math.floor(hash(x, y) * 3)];
-      } else {
-        // Leave land transparent over the original CSS grass tileset.
-        continue;
-      }
-      ctx.fillRect(x, y, 1, 1);
-      if ((wy > top && wy < top + 3) || (wy > bottom - 3 && wy < bottom)) {
-        ctx.fillStyle = '#366656'; ctx.fillRect(x, y, 1, 1);
-      }
+    var top = riverTop(), bottom = riverBottom();
+    for (var wy = top; wy < bottom; wy += T) {
+      var tile = wy === top ? images.waterTop : wy + T >= bottom ? images.waterBottom : images.water;
+      for (var x = 0; x < 2000; x += T) ctx.drawImage(tile, x, wy + 160, T, T);
     }
     layer(map, c, 'river-terrain', 0, -160, 2000, 560, 8);
     var mask = new Path2D();
@@ -78,30 +70,6 @@
     mask.closePath();
     return { canvas: layer(map, canvas(1000, 200), 'river-ripples', 0, 0, 2000, 400, 9), mask: mask };
   }
-  function mountainShore(map) {
-    var face = canvas(1000, 200), ctx = face.getContext('2d');
-    // A continuous exposed face under the lawn gives the cave terrace height.
-    // The bridge deck sits above this continuous ledge; the waterfall also
-    // overlaps the cut rather than interrupting the mountain's foundation.
-    for (var x = 0; x < 1000; x++) {
-      var edge = Math.floor(riverTop(x * 2) / 2);
-      var depth = 16 + Math.floor(hash(Math.floor(x / 13), 41) * 4);
-      for (var d = 0; d < depth; d++) {
-        var grain = hash(Math.floor(x / 2), Math.floor(d / 1.5));
-        var crack = hash(Math.floor(x / 5), 7) > .9 && d > 4;
-        ctx.fillStyle = d < 2 ? '#2d7156' : d < 4 ? '#aaa88a' :
-          d > depth - 4 ? '#525f4e' : crack ? '#626c58' :
-          grain > .7 ? '#92947a' : grain > .3 ? '#81866e' : '#737b63';
-        ctx.fillRect(x, edge + d, 1, 1);
-      }
-      // Ground contact shadow and a quiet broken foam line below the rock face.
-      ctx.fillStyle = '#214e5c66'; ctx.fillRect(x, edge + depth, 1, 2);
-      if (hash(Math.floor(x / 5), 11) > .64) {
-        ctx.fillStyle = '#a5d9df88'; ctx.fillRect(x, edge + depth + 2, 1, 1);
-      }
-    }
-    layer(map, face, 'mountain-shore', 0, 0, 2000, 400, 9);
-  }
   async function mount(map) {
     if (!map || map.dataset.northEntrance) return;
     map.dataset.northEntrance = 'loading';
@@ -110,7 +78,6 @@
       if (!map.isConnected) return;
       var images = {}; keys.forEach(function (key, i) { images[key] = loaded[i]; });
       var ripples = terrain(map, images);
-      mountainShore(map);
       // Two overlapping cliff tiers frame the doorway, with clear space for the falls.
       for (var x = -80, i = 0; x < 2000; x += 136, i++) {
         sprite(map, images, 'cliff-back-' + i, 'cliff', x, -142 + hash(i, 2) * 24, 212, 206, 12);
@@ -125,7 +92,7 @@
       });
       [[54,-132,140,200],[264,-88,112,168],[452,-151,132,198],[642,-102,110,168],
         [785,-164,104,156],[1118,-162,112,170],[1496,-114,126,188],[1736,-140,142,212],[1890,-64,108,164]].forEach(function (p, i) {
-        sprite(map, images, 'pine-' + i, 'pine', p[0], p[1], p[2], p[3], 18);
+        pine(map, images, 'pine-' + i, p[0], p[1], p[2], p[3], 18);
       });
       var falls = sprite(map, images, 'waterfall', 'waterfall', 1236, -112, 226, 348, 20);
       // The doorway is right of the PNG's center. Anchor its actual opening
@@ -133,10 +100,16 @@
       var grottoWidth = 208;
       var grottoLeft = Math.round(996 - grottoWidth * 788 / 1448);
       sprite(map, images, 'grotto', 'grotto', grottoLeft, 30, grottoWidth, 156, 48);
+      // The bridge, drawn here because #wrapper clips everything above y=192 and
+      // its top end has to land on the terrace (the clipped #bridge is hidden).
+      var deck = canvas(images.bridge.width, images.bridge.height), dctx = deck.getContext('2d');
+      dctx.imageSmoothingEnabled = false;
+      dctx.drawImage(images.bridge, 0, 0);
+      layer(map, deck, 'bridge', 934, 152, 128, 224, 10).style.filter = 'drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25))';
       for (var bankX = 38, n = 0; bankX < 2000; bankX += 78, n++) {
         if (bankX > 840 && bankX < 1100) continue;
         var treeHeight = 98 + Math.floor(hash(n, 84) * 14);
-        sprite(map, images, 'river-bank-tree-' + n, 'pine', bankX,
+        pine(map, images, 'river-bank-tree-' + n, bankX,
           riverBottom(bankX) + 24 - treeHeight, treeHeight * 2 / 3, treeHeight, 48);
       }
       [[420,202],[680,208],[1150,205],[1554,207],[1770,210],[355,330],[624,325],[1150,326],[1540,332]].forEach(function (p, i) {

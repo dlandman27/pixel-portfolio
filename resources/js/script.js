@@ -1079,7 +1079,19 @@ var DAY_CYCLE_TEST_MODE = (function () {
   return match ? match[1] : null;
 })();
 
+// Settings > Time of Day can switch the cycle off; the park then stays in daytime.
+function dayCycleEnabled() {
+  return getCookie("day-cycle") !== "off";
+}
+
 function dayCycle() {
+  applyDayCycle();
+  // Check every minute, or every 5 seconds in test mode
+  setTimeout(dayCycle, DAY_CYCLE_TEST_MODE ? 5000 : 60000);
+}
+
+// Applies the current time of day once. Safe to call any time (e.g. from Settings).
+function applyDayCycle() {
   var timeState = '';
   var brightness = 1;
   var overlayOpacity = 0;
@@ -1088,6 +1100,8 @@ function dayCycle() {
   if (DAY_CYCLE_TEST_MODE) {
     // Force test mode
     timeState = DAY_CYCLE_TEST_MODE;
+  } else if (!dayCycleEnabled()) {
+    timeState = 'day';
   } else {
     // Get current time
     var now = new Date();
@@ -1166,10 +1180,6 @@ function dayCycle() {
   } else {
     removeStars();
   }
-  
-  // Schedule next update (check every minute, or every 5 seconds in test mode)
-  var updateInterval = DAY_CYCLE_TEST_MODE ? 5000 : 60000;
-  setTimeout(dayCycle, updateInterval);
 }
 
 function createStars() {

@@ -2,11 +2,11 @@
    rock spacers retain their height so the rest of the map never moves. */
 .north-entrance-art { position:absolute; pointer-events:none; image-rendering:pixelated; }
 /* Match #grass exactly. Its tile origin is world y=312; this layer starts at
-   y=-160, so an 8px offset keeps the 16px tiles aligned across the join. */
+   y=-160, so a 24px offset keeps the 32px tiles aligned across the join. */
 .north-entrance-art[data-north-object="river-terrain"] {
-  background-image:url("../images/tiles/grass_simple.png");
-  background-size:16px;
-  background-position:0 8px;
+  background-image:url("../images/tiles/grass-meadow.png");
+  background-size:32px;
+  background-position:0 24px;
   background-repeat:repeat;
 }
 #map.has-woodland-north > #outerbrick_top,
@@ -16,6 +16,7 @@
 #map.has-woodland-north > #topbushes-border,
 #map.has-woodland-north > #cliff,
 #map.has-woodland-north > .trees-top { display:none; }
+#map.has-woodland-north #bridge { display:none; } /* redrawn unclipped by north-entrance.js */
 /* Keep the original fence line visible above the new riverbank planting. */
 #map.has-woodland-north > .fence.top { z-index:50; }
 #map.has-woodland-north > .fence_shadow { z-index:9; }

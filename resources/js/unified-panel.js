@@ -18,7 +18,7 @@ var UnifiedPanel = (function () {
     fishbook: "resources/components/unified-panel-fishbook.html",
     achievements: "resources/components/unified-panel-achievements.html",
     games: "resources/components/unified-panel-games.html",
-    settings: "resources/components/unified-panel-settings.html",
+    settings: "resources/components/unified-panel-settings.html?v=daycycle-1",
   };
 
   // Page titles (shown in the panel header and the start menu).
@@ -953,6 +953,29 @@ var UnifiedPanel = (function () {
         debugBtn.textContent = debugOn
           ? "Hide Debug Overlays"
           : "Show Debug Overlays";
+      });
+    }
+
+    // Time of day: live cycle or always daytime
+    var cycleBtns = rootEl.querySelectorAll('[data-role="set-day-cycle"]');
+    if (cycleBtns.length > 0) {
+      var cycleValue = getCookie("day-cycle") === "off" ? "off" : "on";
+
+      function updateCycleButtons() {
+        cycleBtns.forEach(function (btn) {
+          btn.classList.toggle("is-primary", btn.getAttribute("data-value") === cycleValue);
+        });
+      }
+
+      updateCycleButtons();
+
+      cycleBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          cycleValue = btn.getAttribute("data-value");
+          setCookie("day-cycle", cycleValue);
+          updateCycleButtons();
+          if (typeof applyDayCycle === "function") applyDayCycle();
+        });
       });
     }
 

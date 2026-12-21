@@ -41,8 +41,7 @@ var WORLD_COLLIDERS = {
       { x: 326, y: 676, width: 130, height: 12, tag: "leftFenceBottomTentRight" },
       { x: 440, y: 360, width: 16, height: 290, tag: "rightBorderWall" },
       { x: 168, y: 860, width: 322, height: 490, tag: "bottomBorderWall" },
-      { x: 490, y: 1330, width: 454, height: 176, tag: "bottomFence" },
-      { x: 1048, y: 1330, width: 800, height: 176, tag: "bottomFenceRight" },
+      // The ocean shoreline colliders live in coast.colliders.js (generated).
       { x: 928, y: 1514, width: 140, height: 8, tag: "bottomBorderWall1" },
       
       // Bonfire

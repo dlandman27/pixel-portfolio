@@ -38,6 +38,9 @@ var SpriteManager = (function() {
   var lastFrame = 2;
 
   // Folder for the current outfit (skins.js); classic Dylan otherwise.
+  // Bump when the frame images change so browsers drop their cached copies.
+  var FRAME_VERSION = "?v=2";
+
   function spriteBase() {
     return typeof Skins !== "undefined" ? Skins.base() : "resources/images/characters/dylan";
   }
@@ -54,7 +57,9 @@ var SpriteManager = (function() {
       
       for (var i = 1; i <= sheet.frames; i++) {
         var img = new Image();
-        img.src = sheetUrl(direction) + i + ".png";
+        img.src = sheetUrl(direction) + i + ".png" + FRAME_VERSION;
+        // Decode up front so swapping frames never shows a blank sprite.
+        if (img.decode) img.decode().catch(function () {});
         preloadedImages[direction].push(img);
       }
     });
@@ -86,7 +91,7 @@ var SpriteManager = (function() {
       preloadedImages[direction] && preloadedImages[direction][frame - 1]
         ? preloadedImages[direction][frame - 1]
         : null;
-    var imageUrl = sheetUrl(direction) + frame + ".png";
+    var imageUrl = sheetUrl(direction) + frame + ".png" + FRAME_VERSION;
     lastDirection = direction;
     lastFrame = frame;
     if ($dylan[0]) $dylan[0].setAttribute("data-facing", direction);
@@ -94,11 +99,13 @@ var SpriteManager = (function() {
     // Use the preloaded image if available, otherwise use URL
     // Setting background-image with the same URL pattern helps browser cache
     // Match original CSS: background-size: 32px (maintains aspect ratio)
+    // Second layer: the pixel ground shadow, behind the sprite and centred on the
+    // line where the boots meet the ground (the frame sits centred in the 64px box).
     $dylan.css({
-      "background-image": "url(" + imageUrl + ")",
-      "background-size": sheet.width + "px",
+      "background-image": "url(" + imageUrl + "), url(resources/images/characters/dylan-shadow.png)",
+      "background-size": sheet.width + "px, 20px 6px",
       "background-repeat": "no-repeat",
-      "background-position": "center"
+      "background-position": "center, 6px 56px"
     });
   }
 

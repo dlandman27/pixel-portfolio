@@ -407,20 +407,8 @@ body {
   margin: auto;
 }
 
-/* Small ambient shadow under Dylan to ground the sprite */
-#dylan::after {
-  content: "";
-  position: absolute;
-  left: 0px;
-  right: 0px;
-  bottom: 2px;
-  height: 8px;
-  background: rgba(0, 0, 0, 0.18);
-  border-radius: 50%;
-  filter: blur(0.8px);
-  pointer-events: none;
-  z-index: -1;
-}
+/* Dylan's ground shadow is a second background layer under the sprite frame
+   (sprite-manager.js), so it sits behind his boots instead of below them. */
 
 #outerbrick_top {
   position: relative;
@@ -454,14 +442,15 @@ body {
 
 #bridge {
   width: 128px;
-  height: 192px;
+  height: 224px; /* one tile past the river's top bank so it lands on the terrace */
   position: absolute;
-  background-image: url("../images/roads/bridge.png");
+  background-image: url("../images/roads/bridge-planks-long.png");
   background-size: 128px;
+  image-rendering: pixelated;
   background-repeat: no-repeat;
   left: 50%;
   margin-left: -66px;
-  margin-top: -8px;
+  margin-top: -40px;
   z-index: 10;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
 }
@@ -470,8 +459,8 @@ body {
   width: 100%;
   height: 1200px;
   position: absolute;
-  background-image: url("../images/tiles/grass_simple.png");
-  background-size: 16px;
+  background-image: url("../images/tiles/grass-meadow.png");
+  background-size: 32px;
   background-repeat: repeat;
   margin-top: 120px;
   box-shadow: -20px 0 5px 2px rgb(0 0 0 / 30%);
@@ -687,10 +676,6 @@ body {
   z-index: 50;
 }
 
-.fence.bottom {
-  margin-top: 1106.5px;
-  z-index: 50;
-}
 .fence.top.left {
   margin-left: 156px;
 }
@@ -699,16 +684,6 @@ body {
   margin-left: 1082px;
   transform: scaleX(-1);
   width: 916px;
-}
-.fence.bottom.left {
-  width: 916px;
-  margin-left: 0;
-}
-
-.fence.bottom.right {
-  margin-left: 1082px;
-  width: 760px;
-  transform: scaleX(-1);
 }
 .fence_shadow {
   width: 760px;
@@ -793,19 +768,6 @@ body {
   z-index: 11;
 }
 
-#tracks1 {
-  width: 40px;
-  height: 200px;
-  position: absolute;
-  background-image: url("../images/animal-tracks/tracks-1.png");
-  background-size: 32px;
-  background-repeat: no-repeat;
-  margin-top: 700px;
-  margin-left: 492px;
-  z-index: 11;
-  opacity: 0.2;
-}
-
 #beach {
   width: 2000px;
   height: 400px;
@@ -825,12 +787,24 @@ body {
     z-index: 12;
 } */
 
+/* The ocean's beach tiles now draw the shore, so the old rock strip goes. */
+.rocks_top.beach {
+  display: none;
+}
+
+/* Cliff, beach and surf strip (tools/make-coast.py) along the top, open pond
+   water below. Pulled up 88px so the cliff starts where the old bottom fence
+   was; its top sits on the grass tile grid so the shore blends in. */
 #ocean {
-  background-image: url("../images/tiles/ocean.png");
-  height: 800px;
+  background-image: url("../images/tiles/ocean-coast.png"), url("../images/tiles/pond-water.png");
+  background-size: 2000px 192px, 32px;
+  background-repeat: no-repeat, repeat;
+  background-position: 0 0, 0 0;
+  image-rendering: pixelated;
+  margin-top: -88px;
+  height: 888px;
   width: 2000px;
   position: absolute;
-  background-size: 32px;
   z-index: 12;
 }
 
@@ -844,11 +818,12 @@ body {
 
 #dock {
   width: 128px;
-  height: 188px;
+  height: 192px;
   position: absolute;
-  background-image: url("../images/roads/bridge.png");
+  background-image: url("../images/roads/bridge-planks.png");
   background-size: 128px;
-  background-repeat: repeat-y;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
   margin-left: 932px;
   margin-top: -70px;
   z-index: 14;
@@ -2527,6 +2502,8 @@ body {
   filter: brightness(1.2);
   opacity: 0.5;
   z-index: 5;
+  /* Stone paths are hidden for now; delete this line to bring them back. */
+  display: none;
 }
 
 .path.center {
@@ -3449,8 +3426,8 @@ body {
 .portfolio-garden-square {
   width: 75px;
   height: 55px;
-  background-image: url("../images/tiles/grass_simple.png");
-  background-size: 16px;
+  background-image: url("../images/tiles/grass-meadow.png");
+  background-size: 32px;
   border: 3px solid rgba(139, 69, 19, 0.6);
   border-top-color: rgba(200, 150, 100, 0.8);
   border-left-color: rgba(200, 150, 100, 0.8);
@@ -3530,8 +3507,8 @@ body {
   right: -2px;
   top: 55px; /* Start after first row */
   height: 24px; /* Height of rose bush row */
-  background-image: url("../images/tiles/grass_simple.png");
-  background-size: 16px;
+  background-image: url("../images/tiles/grass-meadow.png");
+  background-size: 32px;
   z-index: -1;
 }
 
@@ -6739,8 +6716,8 @@ body.is-grabbing * {
   filter: drop-shadow(0 6px 2px rgba(0, 0, 0, 0.25));
 }
 
-#dylan.is-grabbed::after {
-  display: none; /* the drop shadow on the ground takes over */
+#dylan.is-grabbed {
+  background-size: 32px, 0 0 !important; /* hide the ground shadow; the drop shadow takes over */
 }
 
 #dylan.grab-returning {
@@ -7755,4 +7732,43 @@ body.unified-panel-open .start-menu {
 
 #unified-panel .nes-progress.is-success::-moz-progress-bar {
   background: #22c55e;
+}
+
+/* X-ray silhouette when Dylan is behind something (xray-shadow.js).
+   The layer has no z-index on purpose so each piece stacks right above the
+   object it sits on, and anything in front of that object still covers it. */
+.xray-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.xray-piece {
+  position: absolute;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+
+.xray-ghost {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  filter: brightness(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xray-piece { transition: none; }
+}
+
+/* Autotiled walking paths (ground-paths.js), on the old .path layer */
+.ground-paths {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  image-rendering: pixelated;
 }

@@ -427,10 +427,12 @@
         // Normal movement - use regular input
         this.collisionWorld.update(deltaMs, effectiveInput);
       }
+      if (global.DockPass) global.DockPass.update(this);
       this.updateAnimation(deltaMs, effectiveInput);
       this.syncToDom();
       this.updateDoors();
       this.updateZIndexes();
+      if (global.XrayShadow) global.XrayShadow.update();
       
       // Update player debug box position every frame if debug is enabled
       if (this._colliderDebugEnabled && this.player) {
