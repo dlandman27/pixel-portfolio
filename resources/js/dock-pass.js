@@ -34,6 +34,7 @@
   }
 
   function update(gw) {
+    if (global.RIVER_MODE) return; // the river world's dock is plain walkable planks
     if (!gw || !gw.player || gw.sceneName !== "mainMap") {
       mode = null;
       prev = null;

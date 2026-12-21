@@ -7,7 +7,7 @@
     cliff: 'north-original-palette/cliff-terrace.png', grotto: 'north-original-palette/stone-grotto.png',
     waterfall: 'north-original-palette/waterfall-cliff.png',
     pine: 'nature/pine-tree.png', rock: 'north-original-palette/moss-rocks.png',
-    foliage: 'north-original-palette/fern-daisies.png', reeds: 'north-original-palette/river-reeds.png',
+    foliage: 'north-original-palette/fern-daisies.png',
     bridge: 'roads/bridge-planks-long.png',
     water: 'tiles/pond-water.png', waterTop: 'tiles/pond-edge-top.png', waterBottom: 'tiles/pond-edge-bottom.png'
   };
@@ -106,18 +106,6 @@
       dctx.imageSmoothingEnabled = false;
       dctx.drawImage(images.bridge, 0, 0);
       layer(map, deck, 'bridge', 934, 152, 128, 224, 10).style.filter = 'drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25))';
-      for (var bankX = 38, n = 0; bankX < 2000; bankX += 78, n++) {
-        if (bankX > 840 && bankX < 1100) continue;
-        var treeHeight = 98 + Math.floor(hash(n, 84) * 14);
-        pine(map, images, 'river-bank-tree-' + n, bankX,
-          riverBottom(bankX) + 24 - treeHeight, treeHeight * 2 / 3, treeHeight, 48);
-      }
-      [[420,202],[680,208],[1150,205],[1554,207],[1770,210],[355,330],[624,325],[1150,326],[1540,332]].forEach(function (p, i) {
-        sprite(map, images, 'river-reeds-' + i, 'reeds', p[0], p[1], 30, 44, 48);
-      });
-      [[520,264],[738,280],[1180,300],[1630,268]].forEach(function (p, i) {
-        sprite(map, images, 'river-islet-' + i, 'rock', p[0], p[1], 48, 30, 15);
-      });
       var f = falls.getContext('2d', { willReadFrequently: true }), pixels = f.getImageData(0, 0, falls.width, falls.height), flowing = [];
       for (var at = 0; at < pixels.data.length; at += 4) {
         if (pixels.data[at + 3] && pixels.data[at + 1] > 120 && pixels.data[at + 2] > 140 && pixels.data[at] < pixels.data[at + 1] * .78) flowing.push(at);

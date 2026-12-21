@@ -14,8 +14,11 @@
   // These control both the physics body and the debug overlay.
   var PLAYER_SPRITE_WIDTH = 32;
   var PLAYER_SPRITE_HEIGHT = 64;
-  var PLAYER_COLLIDER_WIDTH = 24;
-  var PLAYER_COLLIDER_HEIGHT = 40;
+  // The river world collides on a small box at Dylan's feet, like a top-down RPG;
+  // the old map keeps the taller box its colliders were tuned for.
+  var PLAYER_COLLIDER_WIDTH = global.RIVER_MODE ? 20 : 24;
+  var PLAYER_COLLIDER_HEIGHT = global.RIVER_MODE ? 14 : 40;
+  global.PLAYER_FEET = PLAYER_COLLIDER_HEIGHT / 2; // feet sit this far below the physics centre
   var PLAYER_DEFAULT_SPEED = 2.2;
 
   // World/map dimensions (in world units) – match #wrapper in CSS.
@@ -428,6 +431,7 @@
         this.collisionWorld.update(deltaMs, effectiveInput);
       }
       if (global.DockPass) global.DockPass.update(this);
+      if (global.RiverWorld) global.RiverWorld.update(this);
       this.updateAnimation(deltaMs, effectiveInput);
       this.syncToDom();
       this.updateDoors();
