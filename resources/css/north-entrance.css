@@ -1,0 +1,23 @@
+/* These overrides affect only the original map's northern entrance. Relative
+   rock spacers retain their height so the rest of the map never moves. */
+.north-entrance-art { position:absolute; pointer-events:none; image-rendering:pixelated; }
+/* Match #grass exactly. Its tile origin is world y=312; this layer starts at
+   y=-160, so an 8px offset keeps the 16px tiles aligned across the join. */
+.north-entrance-art[data-north-object="river-terrain"] {
+  background-image:url("../images/tiles/grass_simple.png");
+  background-size:16px;
+  background-position:0 8px;
+  background-repeat:repeat;
+}
+#map.has-woodland-north > #outerbrick_top,
+#map.has-woodland-north > .rocks_top { visibility:hidden; }
+#map.has-woodland-north > #topdoor,
+#map.has-woodland-north > #topbushes,
+#map.has-woodland-north > #topbushes-border,
+#map.has-woodland-north > #cliff,
+#map.has-woodland-north > .trees-top { display:none; }
+/* Keep the original fence line visible above the new riverbank planting. */
+#map.has-woodland-north > .fence.top { z-index:50; }
+#map.has-woodland-north > .fence_shadow { z-index:9; }
+#map.has-woodland-north .cave-name-sign { left:1180px; top:135px; width:160px; height:32px; background-size:160px; z-index:48; }
+#map.has-woodland-north .sign-interact[data-sign-id="cave-sign"] { left:1104px!important; top:153px!important; z-index:48; }

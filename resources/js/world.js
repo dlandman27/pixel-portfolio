@@ -70,6 +70,7 @@ var WORLD = (function () {
     var last = performance.now();
 
     function tick(now) {
+      if (window.NorthEntrance) NorthEntrance.update(now);
       var dt = (now - last) / 1000;
       last = now;
       x += speed * dt;

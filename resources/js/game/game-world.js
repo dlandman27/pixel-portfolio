@@ -56,6 +56,8 @@
       this._lastFacingApplied = null;
       this._lastFrameApplied = null;
       this._introPlayed = false;
+      this._caveTransition = null;
+      this._sceneOpacity = 1;
       // Player speed (configurable via settings)
       this._playerSpeed = this._getInitialSpeed();
     }
@@ -90,6 +92,9 @@
     changeScene(sceneName, options) {
       options = options || {};
       var spawnOverride = options.spawnOverride || null;
+      // Direct navigation also cancels an unfinished entrance fade.
+      this._caveTransition = null;
+      this._sceneOpacity = 1;
 
       // Clear debug overlays from previous scene
       this.clearColliderDebugOverlays();
@@ -266,6 +271,11 @@
      */
     update(deltaMs, input) {
       if (!this.collisionWorld) return;
+      if (this._caveTransition) {
+        this._advanceCaveTransition(deltaMs);
+        this.syncToDom();
+        return;
+      }
       var effectiveInput = input || { x: 0, y: 0 };
       
       // Check if fishing - maintain position and disable movement
@@ -719,7 +729,8 @@
         var currentZIndex = $dylan.css("z-index");
         var cssUpdate = {
           left: left + "px",
-          top: top + "px"
+          top: top + "px",
+          opacity: this._sceneOpacity
         };
         // Set z-index based on scene: 9999 in tent and cave, 49 on main map
         // Special case: when sitting on any log/bench, set player z-index to 100
@@ -1325,6 +1336,36 @@
       }
     }
 
+    _enterCave(spawn) {
+      if (this._caveTransition) return;
+      if (global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.changeScene('cave', { spawnOverride: spawn });
+        return;
+      }
+      this.player.setVelocity({ x: 0, y: 0 });
+      this._caveTransition = { phase: 'out', elapsed: 0, spawn: spawn };
+    }
+
+    _advanceCaveTransition(deltaMs) {
+      var transition = this._caveTransition;
+      // Use the game loop so a background tab cannot skip the entire fade.
+      transition.elapsed += Math.min(deltaMs, 50);
+      var duration = transition.phase === 'out' ? 280 : 180;
+      var progress = Math.min(transition.elapsed / duration, 1);
+      var eased = progress * progress * (3 - 2 * progress);
+      this._sceneOpacity = transition.phase === 'out' ? 1 - eased : eased;
+      if (progress < 1) return;
+
+      if (transition.phase === 'out') {
+        this.changeScene('cave', { spawnOverride: transition.spawn });
+        this._sceneOpacity = 0;
+        this._caveTransition = { phase: 'in', elapsed: 0 };
+      } else {
+        this._caveTransition = null;
+        this._sceneOpacity = 1;
+      }
+    }
+
     // Wire scene transitions from trigger definitions
     _wireSceneTriggers(cfg) {
       var self = this;
@@ -1333,6 +1374,10 @@
         if (!t.tag || !t.nextScene) return;
         var eventName = "enter:" + t.tag;
         self.collisionWorld.on(eventName, function () {
+          if (self.sceneName === 'mainMap' && t.tag === 'caveEntrance') {
+            self._enterCave(t.nextSpawn || null);
+            return;
+          }
           self.changeScene(t.nextScene, {
             spawnOverride: t.nextSpawn || null
           });

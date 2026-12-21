@@ -1,5 +1,7 @@
 $(function () {
-  $('#map').load('resources/components/map.html', function () {});
+  $('#map').load('resources/components/map.html', function () {
+    if (window.NorthEntrance) NorthEntrance.mount(this);
+  });
 
   $('#fishbook').load('resources/modals/fishbook.modal.html', function () {});
 

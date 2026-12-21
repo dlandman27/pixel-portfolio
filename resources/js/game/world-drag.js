@@ -63,6 +63,7 @@
   }
 
   function isBusy() {
+    if (world() && world()._caveTransition) return true;
     if (global.eventOccurence) return true;
     if (global.inFishing || global.isReelingIn || global.onLog) return true;
     if (typeof UnifiedPanel !== "undefined" && UnifiedPanel.isOpen()) return true;
